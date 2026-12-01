@@ -46,6 +46,7 @@
     background:radial-gradient(ellipse at 50% 45%,transparent 55%,rgba(0,0,0,.42) 100%);
   }
   body.locked{overflow:hidden}
+  html:fullscreen{background:var(--ink)}
   #app{position:relative; z-index:1}
   button{font:inherit; color:inherit; cursor:pointer}
   button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--gold-hi); outline-offset:3px}
@@ -114,6 +115,19 @@
   }
   .btn-ornate:hover{background:linear-gradient(180deg,rgba(201,162,75,.28),rgba(201,162,75,.08)); border-color:var(--gold-hi)}
   .btn-ornate svg{width:18px; height:18px}
+  .masthead-actions{display:flex; align-items:center; gap:10px; flex-wrap:wrap; justify-content:flex-end}
+  .view-btn{
+    display:inline-flex; align-items:center; justify-content:center; gap:9px;
+    min-height:44px; padding:10px 15px;
+    background:rgba(201,162,75,.04); border:1px solid rgba(201,162,75,.38); color:var(--muted);
+    font-size:.68rem; font-weight:800; letter-spacing:.14em; text-transform:uppercase;
+    transition:color .16s var(--ease), background .16s var(--ease), border-color .16s var(--ease);
+  }
+  .view-btn:hover{color:var(--gold-hi); border-color:rgba(201,162,75,.7); background:rgba(201,162,75,.1)}
+  .view-btn svg{width:16px; height:16px; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round}
+  .view-btn .icon-collapse{display:none}
+  .view-btn[aria-pressed="true"] .icon-expand{display:none}
+  .view-btn[aria-pressed="true"] .icon-collapse{display:block}
   .hero-stats{display:flex; align-items:center; gap:12px; color:var(--muted); font-size:.69rem; letter-spacing:.12em; text-transform:uppercase}
   .hero-stats strong{color:var(--bone); font-size:.9rem; margin-right:3px}
   .hero-stats i{width:3px; height:3px; background:var(--gold); border-radius:50%; opacity:.7}
@@ -599,6 +613,7 @@
     .wrap{padding-inline:18px}
     .masthead{grid-template-columns:1fr; gap:22px; padding-block:34px 26px}
     .masthead-side{align-items:flex-start; flex-direction:row; flex-wrap:wrap; gap:14px}
+    .masthead-actions{justify-content:flex-start}
     .codex-seal{order:-1; width:100%}
     .hero-stats{width:100%}
     .tab-note{display:none}
@@ -641,6 +656,9 @@
     .wrap{padding-inline:15px}
     .brand h1{font-size:2.65rem}
     .epigraph{font-size:1.02rem}
+    .masthead-actions{width:100%}
+    .view-btn{width:44px; min-height:44px; padding:0}
+    .view-btn .view-label{display:none}
     .tabs{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:4px; overflow:visible}
     .tab{white-space:normal; padding:8px 4px 9px; font-size:.72rem; line-height:1.15; text-align:center}
     .tab-emoji{display:block; margin:0 0 3px; font-size:.95rem}
@@ -684,10 +702,17 @@
         </svg>
         <span>Hades<em>Version 1.0</em></span>
       </div>
-      <button id="notes-btn" class="btn-ornate" type="button" aria-haspopup="dialog" aria-controls="drawer-wrap">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v18H6.5A2.5 2.5 0 0 1 4 18.5z"/><path d="M4 17h16M8 7h8M8 11h6"/></svg>
-        Field Notes
-      </button>
+      <div class="masthead-actions">
+        <button id="notes-btn" class="btn-ornate" type="button" aria-haspopup="dialog" aria-controls="drawer-wrap">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v18H6.5A2.5 2.5 0 0 1 4 18.5z"/><path d="M4 17h16M8 7h8M8 11h6"/></svg>
+          Field Notes
+        </button>
+        <button class="view-btn" type="button" id="fullscreen-toggle" aria-pressed="false" aria-label="Enter full screen">
+          <svg class="icon-expand" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5M16 3h5v5M3 16v5h5M21 16v5h-5"/></svg>
+          <svg class="icon-collapse" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h5V3M21 8h-5V3M3 16h5v5M21 16h-5v5"/></svg>
+          <span class="view-label">Full screen</span>
+        </button>
+      </div>
       <div class="hero-stats" aria-label="Codex contents">
         <span><strong>24</strong> aspects</span><i aria-hidden="true"></i>
         <span><strong>28</strong> duos</span><i aria-hidden="true"></i>
@@ -2387,6 +2412,48 @@
 
   $("#notes-btn").addEventListener("click", openDrawer);
   $("#drawer-close").addEventListener("click", () => closeDrawer());
+
+  function fullscreenElement(){
+    return document.fullscreenElement || document.webkitFullscreenElement || null;
+  }
+  function syncFullscreenToggle(){
+    const btn = $("#fullscreen-toggle");
+    if(!btn) return;
+    const on = !!fullscreenElement();
+    btn.setAttribute("aria-pressed", String(on));
+    btn.setAttribute("aria-label", on ? "Exit full screen" : "Enter full screen");
+    const label = btn.querySelector(".view-label");
+    if(label) label.textContent = on ? "Exit full screen" : "Full screen";
+  }
+  function toggleFullscreen(){
+    if(fullscreenElement()){
+      if(document.exitFullscreen){
+        const closing = document.exitFullscreen();
+        if(closing && closing.catch) closing.catch(() => {});
+      } else if(document.webkitExitFullscreen){
+        document.webkitExitFullscreen();
+      }
+      return;
+    }
+    const el = document.documentElement;
+    if(el.requestFullscreen){
+      const opening = el.requestFullscreen();
+      if(opening && opening.catch) opening.catch(() => {});
+    } else if(el.webkitRequestFullscreen){
+      el.webkitRequestFullscreen();
+    }
+  }
+  const fsBtn = $("#fullscreen-toggle");
+  if(fsBtn){
+    if(!document.fullscreenEnabled && !document.webkitFullscreenEnabled){
+      fsBtn.hidden = true;
+    } else {
+      fsBtn.addEventListener("click", toggleFullscreen);
+      document.addEventListener("fullscreenchange", syncFullscreenToggle);
+      document.addEventListener("webkitfullscreenchange", syncFullscreenToggle);
+      syncFullscreenToggle();
+    }
+  }
 
   window.addEventListener("hashchange", () => {
     const hash = location.hash.replace("#","");
